@@ -1,0 +1,13 @@
+﻿CREATE TABLE IF NOT EXISTS urls (
+    id SERIAL PRIMARY KEY,
+    short_code VARCHAR(10) UNIQUE NOT NULL,
+    original_url TEXT NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS clicks (
+    id SERIAL PRIMARY KEY,
+    short_code VARCHAR(10) NOT NULL,
+    user_agent TEXT,
+    clicked_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);

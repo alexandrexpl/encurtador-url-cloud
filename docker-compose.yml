@@ -1,0 +1,62 @@
+services:
+  db:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: shortener
+    volumes:
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U user -d shortener"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  url-service:
+    build: ./url-service
+    environment:
+      PORT: 3001
+      DATABASE_URL: postgres://user:password@db:5432/shortener
+      ANALYTICS_URL: http://analytics-service:3002
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "3001:3001"
+
+  analytics-service:
+    build: ./analytics-service
+    environment:
+      PORT: 3002
+      DATABASE_URL: postgres://user:password@db:5432/shortener
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "3002:3002"
+
+  frontend:
+    build: ./frontend
+    depends_on:
+      - url-service
+      - analytics-service
+    ports:
+      - "8080:80"
+
+  prometheus:
+    image: prom/prometheus:latest
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml
+    ports:
+      - "9090:9090"
+
+  grafana:
+    image: grafana/grafana:latest
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+    ports:
+      - "3000:3000"
+    depends_on:
+      - prometheus
